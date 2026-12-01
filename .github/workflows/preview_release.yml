@@ -110,7 +110,9 @@ jobs:
       uses: microsoft/setup-msbuild@v3
 
     - name: Set up MSVC developer environment
-      uses: TheMrMilchmann/setup-msvc-dev@v4      
+      uses: TheMrMilchmann/setup-msvc-dev@v4
+      with:
+         arch: x64
       
     - name: Build Sioyek
       working-directory: ${{env.GITHUB_WORKSPACE}}
