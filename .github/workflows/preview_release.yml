@@ -13,7 +13,7 @@ on:
 
 jobs:
   upload-release:
-    if: startsWith(github.ref, 'refs/tags/')
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-22.04
     permissions:
       contents: write
