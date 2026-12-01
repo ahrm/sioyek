@@ -40,20 +40,6 @@ jobs:
     runs-on: ubuntu-22.04
 
     steps:
-    - name: Get OS version
-      id: os
-      run: echo "id=$(. /etc/os-release && echo "$ID-$VERSION_ID")" >> "$GITHUB_OUTPUT"
-    - name: Cache apt-get packages
-      uses: actions/cache@v6
-      env:
-        cache-name: cache-deb-packages
-      with:
-        path: /var/cache/apt/archives
-        key: ${{ steps.os.outputs.id }}-build-${{ env.cache-name }}-${{ github.sha }}
-        restore-keys: |
-          ${{ steps.os.outputs.id }}-build-${{ env.cache-name }}-
-          ${{ steps.os.outputs.id }}-build-
-
     - name: Configure AppImage runtime
       run: echo "APPIMAGE_EXTRACT_AND_RUN=1" >> "$GITHUB_ENV"
 
