@@ -130,16 +130,16 @@ You can customize all key bindings and some UI elements by editing `keys_user.co
 Run the following commands to install dependencies, clone the repository and compile sioyek on Fedora (tested on Fedora Workstation 36).
 
 ```
-sudo dnf install qt5-qtbase-devel qt5-qtbase-static qt5-qt3d-devel harfbuzz-devel
+sudo dnf install qt6-qtbase-devel qt6-qtbase-static qt6-qt3d-devel harfbuzz-devel
 git clone --recursive --branch development https://github.com/ahrm/sioyek
 cd sioyek
-./build_linux.sh
+QMAKE=qmake6 ./build_linux.sh
 ``` 
 
 #### Generic distribution
-1. Install Qt 5 and make sure `qmake` is in `PATH`.
+1. Install Qt 6 (6.7 or 6.8+) and make sure `qmake6` (or a Qt 6 `qmake`) is in `PATH`.
 
-    Run `qmake --version` to make sure the `qmake` in path is using Qt 5.x.
+    Run `qmake6 --version` (or `qmake --version`) to verify it uses Qt 6.x.
 2. Install `libharfbuzz`:
 ```
 sudo apt install libharfbuzz-dev
@@ -148,12 +148,12 @@ sudo apt install libharfbuzz-dev
 ```
 git clone --recursive --branch development https://github.com/ahrm/sioyek
 cd sioyek
-./build_linux.sh
+QMAKE=qmake6 ./build_linux.sh
 ```
 
 ### Windows
-1. Install Visual Studio (tested on 2019, other relatively recent versions should work too)
-2. Install Qt 5 and make sure qmake is in `PATH`.
+1. Install Visual Studio (tested on 2019/2022, other recent versions should work too)
+2. Install Qt 6 (6.7 or 6.8+) and make sure `qmake` is in `PATH`.
 3. Clone the repository and build using 64 bit Visual Studio Developer Command Prompt:
 ```
 git clone --recursive --branch development https://github.com/ahrm/sioyek
