@@ -4659,9 +4659,7 @@ bool Document::load_extras() {
     if (extras_file_info.exists()) {
         QFile extras_file = QFile(extras_file_path);
         if (extras_file.open(QIODevice::ReadOnly)) {
-            QByteArray data = extras_file.readAll();
-            QJsonDocument json_doc = QJsonDocument::fromJson(data);
-            extras = json_doc.object();
+            extras = parse_extras(extras_file.readAll());
             extras_file.close();
             return true;
         }
