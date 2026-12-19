@@ -4056,13 +4056,23 @@ public:
     }
 };
 
-class ReversePortalCommand : public Command {
+class ReversePortalSrcCommand : public Command {
 public:
-    static inline const std::string cname = "reverse_portal";
-    static inline const std::string hname = "Reverse the closest portal (swap its source and destination)";
-    ReversePortalCommand(MainWidget* w) : Command(cname, w) {};
+    static inline const std::string cname = "reverse_portal_src";
+    static inline const std::string hname = "Reverse the portal with the closest source (swap its source and destination)";
+    ReversePortalSrcCommand(MainWidget* w) : Command(cname, w) {};
     void perform() {
-        widget->handle_reverse_portal();
+        widget->handle_reverse_portal_src();
+    }
+};
+
+class ReversePortalDstCommand : public Command {
+public:
+    static inline const std::string cname = "reverse_portal_dst";
+    static inline const std::string hname = "Reverse the portal with the closest destination (swap its source and destination)";
+    ReversePortalDstCommand(MainWidget* w) : Command(cname, w) {};
+    void perform() {
+        widget->handle_reverse_portal_dst();
     }
 };
 
@@ -7328,7 +7338,8 @@ CommandManager::CommandManager(ConfigManager* config_manager) {
     register_command<GotoPortalCommand>();
     register_command<EditPortalCommand>();
     register_command<EditPortalCommand>();
-    register_command<ReversePortalCommand>();
+    register_command<ReversePortalSrcCommand>();
+    register_command<ReversePortalDstCommand>();
     register_command<OpenPrevDocCommand>();
     register_command<OpenAllDocsCommand>();
     register_command<OpenDocumentEmbeddedCommand>();

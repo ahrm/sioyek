@@ -3949,36 +3949,45 @@ void MainWidget::handle_portal() {
     validate_render();
 }
 
-void MainWidget::handle_reverse_portal() {
-    if (!main_document_view_has_document()) return;
-
-    std::optional<Portal> portal = main_document_view->find_closest_portal();
-    if (!portal.has_value()) {
-        return;
-    }
-
-    std::optional<std::wstring> dst_path = checksummer->get_path(portal->dst.document_checksum);
+void MainWidget::reverse_portal(const Portal& portal) {
+    std::optional<std::wstring> dst_path = checksummer->get_path(portal.dst.document_checksum);
     if (!dst_path.has_value()) {
         return;
     }
 
     // swap source and destination: the reversed portal is owned by the
     // destination document and points back at the old source position
-    Portal reversed = Portal::with_src_offset(portal->dst.book_state.offset_y);
-    if (portal->is_visible()) {
-        reversed.src_offset_x = portal->dst.book_state.offset_x;
+    Portal reversed = Portal::with_src_offset(portal.dst.book_state.offset_y);
+    if (portal.is_visible()) {
+        reversed.src_offset_x = portal.dst.book_state.offset_x;
     }
     reversed.dst.document_checksum = doc()->get_checksum();
-    reversed.dst.book_state.offset_y = portal->src_offset_y;
-    reversed.dst.book_state.offset_x = portal->src_offset_x.value_or(0);
-    reversed.dst.book_state.zoom_level = portal->dst.book_state.zoom_level;
+    reversed.dst.book_state.offset_y = portal.src_offset_y;
+    reversed.dst.book_state.offset_x = portal.src_offset_x.value_or(0);
+    reversed.dst.book_state.zoom_level = portal.dst.book_state.zoom_level;
 
-    doc()->delete_portal_with_uuid(portal->uuid);
+    doc()->delete_portal_with_uuid(portal.uuid);
     add_portal(dst_path.value(), reversed);
 
     synchronize_pending_link();
     refresh_all_windows();
     validate_render();
+}
+
+void MainWidget::handle_reverse_portal_src() {
+    if (!main_document_view_has_document()) return;
+    std::optional<Portal> portal = main_document_view->find_closest_portal();
+    if (portal.has_value()) {
+        reverse_portal(portal.value());
+    }
+}
+
+void MainWidget::handle_reverse_portal_dst() {
+    if (!main_document_view_has_document()) return;
+    std::optional<Portal> portal = doc()->find_closest_dst_portal(main_document_view->get_offsets().y);
+    if (portal.has_value()) {
+        reverse_portal(portal.value());
+    }
 }
 
 void MainWidget::handle_pending_text_command(std::wstring text) {

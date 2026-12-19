@@ -271,7 +271,7 @@ public:
     SelectionMode selection_mode = SelectionMode::Character;
 
     // in select highlight mode, we immediately highlight the text when it is selected
-    // with highlight type of `select_highlight_type` 
+    // with highlight type of `select_highlight_type`
     bool is_select_highlight_mode = false;
     char select_highlight_type = 'a';
 
@@ -408,7 +408,7 @@ public:
     std::vector<SmartViewCandidate> smart_view_candidates;
     int index_into_candidates = 0;
 
-    // when selecting text, we update the rendering faster, this timer is used 
+    // when selecting text, we update the rendering faster, this timer is used
     // so that we don't update the rendering too fast
     QTime last_text_select_time = QTime::currentTime();
 
@@ -472,7 +472,9 @@ public:
     void toggle_window_configuration();
     void show_portal_window();
     void handle_portal();
-    void handle_reverse_portal();
+    void handle_reverse_portal_src();
+    void handle_reverse_portal_dst();
+    void reverse_portal(const Portal& portal);
     void start_creating_rect_portal(AbsoluteDocumentPos location);
     void add_portal(std::wstring source_path, Portal new_link);
     void toggle_fullscreen();
@@ -746,7 +748,7 @@ public:
 
     // indicates if mouse was in next/prev ruler rect in touch mode
     // if this is the case, we use mouse movement to perform next/prev ruler command
-    // after a certain threshold, so the user doesn't have to click on the ruler rect 
+    // after a certain threshold, so the user doesn't have to click on the ruler rect
     bool was_last_mouse_down_in_ruler_next_rect = false;
     bool was_last_mouse_down_in_ruler_prev_rect = false;
     // this is used so we can keep track of mouse movement after press and holding on ruler rect

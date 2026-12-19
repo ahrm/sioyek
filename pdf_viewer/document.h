@@ -223,6 +223,7 @@ public:
     int find_closest_highlight_index(const std::vector<Highlight>& sorted_highlights, float to_offset_y) const;
 
     std::optional<Portal> find_closest_portal(float to_offset_y, int* index = nullptr);
+    std::optional<Portal> find_closest_dst_portal(float to_offset_y);
     bool update_portal(Portal new_link);
     void delete_closest_bookmark(float to_y_offset);
     void delete_bookmark(int index);

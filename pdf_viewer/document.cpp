@@ -507,6 +507,22 @@ std::optional<Portal> Document::find_closest_portal(float to_offset_y, int* inde
     return {};
 }
 
+std::optional<Portal> Document::find_closest_dst_portal(float to_offset_y) {
+    // dst offsets only compare meaningfully within the same document
+    std::string checksum = get_checksum();
+    int min_index = argminf<Portal>(portals, [checksum, to_offset_y](Portal l) {
+        if (l.dst.document_checksum == checksum) {
+            return abs(l.dst.book_state.offset_y - to_offset_y);
+        }
+        return std::numeric_limits<float>::infinity();
+        });
+
+    if ((min_index >= 0) && (portals[min_index].dst.document_checksum == checksum)) {
+        return portals[min_index];
+    }
+    return {};
+}
+
 bool Document::update_portal(Portal new_portal) {
     for (auto& portal : portals) {
         if (portal.src_offset_y == new_portal.src_offset_y) {
