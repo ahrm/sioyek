@@ -129,6 +129,7 @@ extern bool HIGHLIGHT_LINK_DESTINATION;
 extern float TEXT_SELECTION_MINIMUM_DISTANCE;
 extern float VISUAL_MARK_NEXT_PAGE_FRACTION;
 extern float VISUAL_MARK_NEXT_PAGE_THRESHOLD;
+extern bool SMOOTH_VISUAL_MARK_SCROLL;
 extern float SMALL_PIXMAP_SCALE;
 extern std::wstring EXECUTE_COMMANDS[26];
 extern float HIGHLIGHT_COLORS[26 * 3];
@@ -5029,13 +5030,29 @@ void MainWidget::move_visual_mark_prev() {
 AbsoluteRect MainWidget::move_visual_mark(int offset) {
     bool moving_down = offset >= 0;
 
+    std::optional<AbsoluteRect> prev_ruler_rect = main_document_view->get_ruler_rect();
+
     int prev_line_index = main_document_view->get_line_index();
     int new_line_index, new_page;
     int vertical_line_page = main_document_view->get_vertical_line_page();
     AbsoluteRect ruler_rect = doc()->get_ith_next_line_from_absolute_y(vertical_line_page, prev_line_index, offset, true, &new_line_index, &new_page);
     main_document_view->set_line_index(new_line_index, new_page);
     //main_document_view->set_vertical_line_rect(ruler_rect);
-    if (focus_on_visual_mark_pos(moving_down)) {
+    if (SMOOTH_VISUAL_MARK_SCROLL && prev_ruler_rect.has_value()) {
+        // scroll the view by the mark's own movement so it keeps its screen
+        // position; re-centering would flip the visible page at boundaries
+        std::optional<NormalizedWindowRect> ruler_window_rect = main_document_view->get_ruler_window_rect();
+        if (ruler_window_rect.has_value()) {
+            float thresh = 1 - VISUAL_MARK_NEXT_PAGE_THRESHOLD;
+            bool out_of_focus = (ruler_window_rect->y0 < -1) || (ruler_window_rect->y1 > 1)
+                || (moving_down && (ruler_window_rect->y0 < -thresh))
+                || (!moving_down && (ruler_window_rect->y1 > thresh));
+            if (out_of_focus) {
+                main_document_view->move_absolute(0, ruler_rect.y1 - prev_ruler_rect->y1);
+            }
+        }
+    }
+    else if (focus_on_visual_mark_pos(moving_down)) {
         if (!main_document_view->is_two_page_mode()) {
             float distance = (main_document_view->get_view_height() / main_document_view->get_zoom_level()) * VISUAL_MARK_NEXT_PAGE_FRACTION / 2;
             main_document_view->move_absolute(0, distance);
