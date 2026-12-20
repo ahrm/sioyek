@@ -1583,6 +1583,14 @@ std::wstring BaseSelectorWidget::get_selected_text() {
     return L"";
 }
 
+void BaseSelectorWidget::keyPressEvent(QKeyEvent* event) {
+    if (event->key() == Qt::Key_Up || event->key() == Qt::Key_Down) {
+        event->accept();
+        return;
+    }
+    QWidget::keyPressEvent(event);
+}
+
 bool BaseSelectorWidget::eventFilter(QObject* obj, QEvent* event) {
     if (obj == line_edit) {
 #ifdef SIOYEK_QT6
