@@ -158,6 +158,7 @@ bool HOVER_OVERVIEW = false;
 bool RERENDER_OVERVIEW = true;
 bool LINEAR_TEXTURE_FILTERING = false;
 bool RULER_MODE = true;
+bool RULER_STICK_TO_BOTTOM = false;
 bool SMALL_TOC = false;
 bool WHEEL_ZOOM_ON_CURSOR = false;
 bool TEXT_SUMMARY_HIGHLIGHT_SHOULD_REFINE = true;
@@ -999,6 +1000,7 @@ ConfigManager::ConfigManager(const Path& default_path, const Path& auto_path, co
     add_bool(L"collapsed_toc", &SMALL_TOC);
     add_bool(L"render_pdf_annotations", &SHOULD_RENDER_PDF_ANNOTATIONS);
     add_bool(L"ruler_mode", &RULER_MODE);
+    add_bool(L"ruler_stick_to_bottom", &RULER_STICK_TO_BOTTOM);
     add_bool(L"use_ruler_to_highlight_synctex_line", &USE_RULER_TO_HIGHLIGHT_SYNCTEX_LINE);
     add_bool(L"highlight_link_destination", &HIGHLIGHT_LINK_DESTINATION);
     add_bool(L"show_most_recent_commands_first", &SHOW_MOST_RECENT_COMMANDS_FIRST);
