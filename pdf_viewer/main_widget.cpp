@@ -6206,6 +6206,7 @@ void MainWidget::handle_goto_highlight() {
             if (pending_command_instance) {
                 pending_command_instance->set_generic_requirement(hl->selection_begin.y);
             }
+            set_selected_highlight_index(doc()->get_highlight_index_with_uuid(hl->uuid));
             advance_command(std::move(pending_command_instance));
         },
         [&](Highlight* hl) {
