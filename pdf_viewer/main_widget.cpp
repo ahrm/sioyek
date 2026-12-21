@@ -10138,6 +10138,9 @@ QString MainWidget::handle_action_in_menu(std::wstring action) {
         if (action == L"select") {
             selector_widget->simulate_select();
         }
+        if (action == L"edit") {
+            selector_widget->handle_edit();
+        }
         if (action == L"get") {
             return selector_widget->get_selected_item();
         }
