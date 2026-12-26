@@ -220,6 +220,7 @@ extern bool SAME_WIDTH;
 extern bool KEYBOARD_SELECT_INCLUSIVE;
 extern bool SHOW_COMMAND_HINTS;
 extern bool RESTORE_ALL_WINDOWS_ON_STARTUP;
+extern bool RESTORE_ALL_WINDOWS_WHEN_OPENING_FILE;
 
 extern bool FREE_TOUCHPAD_MOVEMENT;
 extern bool SIMPLIFY_FREEHAND_DRAWINGS;
@@ -856,7 +857,7 @@ void MainWidget::update_text_selection(AbsoluteDocumentPos abs_mpos) {
 void MainWidget::persist(bool persist_drawings) {
     main_document_view->persist(persist_drawings);
 
-    if (RESTORE_ALL_WINDOWS_ON_STARTUP) {
+    if (RESTORE_ALL_WINDOWS_ON_STARTUP || RESTORE_ALL_WINDOWS_WHEN_OPENING_FILE) {
         std::ofstream last_path_file(last_opened_file_address_path.get_path_utf8());
         for (auto window : windows) {
             if (window->main_document_view->get_document()) {

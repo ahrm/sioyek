@@ -36,6 +36,7 @@ bool RECTO_VERSO_ADJUSTMENT = false;
 bool KEYBOARD_SELECT_INCLUSIVE = false;
 bool SHOW_COMMAND_HINTS = false;
 bool RESTORE_ALL_WINDOWS_ON_STARTUP = false;
+bool RESTORE_ALL_WINDOWS_WHEN_OPENING_FILE = false;
 bool DISABLE_CURSOR_BLINKING = false;
 bool FREE_TOUCHPAD_MOVEMENT = false;
 
@@ -1056,6 +1057,7 @@ ConfigManager::ConfigManager(const Path& default_path, const Path& auto_path, co
     add_bool(L"keyboard_select_inclusive", &KEYBOARD_SELECT_INCLUSIVE);
     add_bool(L"show_command_hints", &SHOW_COMMAND_HINTS);
     add_bool(L"restore_all_windows_on_startup", &RESTORE_ALL_WINDOWS_ON_STARTUP);
+    add_bool(L"restore_all_windows_when_opening_file", &RESTORE_ALL_WINDOWS_WHEN_OPENING_FILE);
     add_bool(L"disable_cursor_blinking", &DISABLE_CURSOR_BLINKING);
     add_bool(L"free_touchpad_movement", &FREE_TOUCHPAD_MOVEMENT);
 
