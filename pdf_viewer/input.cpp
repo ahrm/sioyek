@@ -12,6 +12,7 @@
 #include <qstring.h>
 #include <qstringlist.h>
 #include <qlocalsocket.h>
+#include <qfile.h>
 #include <qfileinfo.h>
 #include <qclipboard.h>
 #include <qguiapplication.h>
@@ -3006,6 +3007,43 @@ public:
 
     void perform() {
         widget->open_document(file_name);
+    }
+
+    bool requires_document() { return false; }
+};
+
+class OpenDocumentInNewWindowCommand : public Command {
+public:
+    static inline const std::string cname = "open_document_in_new_window";
+    static inline const std::string hname = "Open a document in a new window";
+    OpenDocumentInNewWindowCommand(MainWidget* w) : Command(cname, w) {};
+
+    std::wstring file_name;
+
+    bool pushes_state() {
+        return false;
+    }
+
+    std::optional<Requirement> next_requirement(MainWidget* widget) {
+        if (file_name.size() == 0) {
+            return Requirement{ RequirementType::File, "File" };
+        }
+        else {
+            return {};
+        }
+    }
+
+    void set_file_requirement(std::wstring value) {
+        file_name = value;
+    }
+
+    void perform() {
+        if (file_name.empty() || !QFile::exists(QString::fromStdWString(file_name))) {
+            return;
+        }
+        WindowState state;
+        state.tabs.push_back(file_name);
+        MainWidget::create_restored_window(widget, state);
     }
 
     bool requires_document() { return false; }
@@ -7276,6 +7314,7 @@ CommandManager::CommandManager(ConfigManager* config_manager) {
     register_command<NextPageCommand>();
     register_command<PreviousPageCommand>();
     register_command<OpenDocumentCommand>();
+    register_command<OpenDocumentInNewWindowCommand>();
     register_command<OpenDocumentInDirectoryCommand>();
     register_command<ScreenshotCommand>();
     register_command<FramebufferScreenshotCommand>();
