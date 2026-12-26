@@ -4486,6 +4486,8 @@ std::vector<std::wstring> get_last_opened_file_name() {
 }
 
 std::vector<WindowState> get_last_saved_windows_states() {
+    if (!OPEN_LAST_FILE_ON_STARTUP) return {};
+
     std::vector<WindowState> states;
     std::ifstream last_state_file(last_opened_file_address_path.get_path_utf8());
     if (!last_state_file.is_open()) {

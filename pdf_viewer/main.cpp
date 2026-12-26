@@ -120,6 +120,8 @@ std::vector<MainWidget*> windows;
 QString global_font_family;
 
 extern bool RESTORE_ALL_WINDOWS_ON_STARTUP;
+extern bool RESTORE_ALL_WINDOWS_WHEN_OPENING_FILE;
+extern bool OPEN_LAST_FILE_ON_STARTUP;
 extern bool VERBOSE;
 extern bool USE_SYSTEM_THEME;
 extern std::wstring TAG_FONT_FACE;
@@ -435,6 +437,8 @@ void invalidate_render() {
     }
 }
 
+void focus_on_widget(QWidget* widget);
+
 MainWidget* handle_args(const QStringList& arguments, QLocalSocket* origin=nullptr) {
     std::optional<int> page = -1;
     std::optional<float> x_loc, y_loc;
@@ -455,8 +459,10 @@ MainWidget* handle_args(const QStringList& arguments, QLocalSocket* origin=nullp
     }
 
     std::wstring pdf_file_name = L"";
+    bool has_input_file_arg = (parser->positionalArguments().size() > 0);
+    bool was_cold_start = (windows[0]->doc() == nullptr);
 
-    if (parser->positionalArguments().size() > 0) {
+    if (has_input_file_arg) {
         pdf_file_name = parser->positionalArguments().at(0).toStdWString();
     }
     else {
@@ -541,6 +547,13 @@ MainWidget* handle_args(const QStringList& arguments, QLocalSocket* origin=nullp
 #else
         return nullptr;
 #endif
+    }
+
+    // Snapshot saved windows before open_document() can trigger FAIL_SAFE_AUTO_SAVE_SESSION -> persist().
+    std::vector<WindowState> pending_restore_states;
+    if (has_input_file_arg && was_cold_start && !pdf_file_name.empty() &&
+        RESTORE_ALL_WINDOWS_WHEN_OPENING_FILE && OPEN_LAST_FILE_ON_STARTUP) {
+        pending_restore_states = get_last_saved_windows_states();
     }
 
     MainWidget* target_window = nullptr;
@@ -650,6 +663,17 @@ MainWidget* handle_args(const QStringList& arguments, QLocalSocket* origin=nullp
         target_window->focus_text(page, text.toStdWString());
     }
 
+    if (!pending_restore_states.empty()) {
+        for (const auto& state : pending_restore_states) {
+            if (state.tabs.empty()) continue;
+            if (!QFile::exists(QString::fromStdWString(state.tabs[0]))) continue;
+            if (get_window_with_opened_file_path(state.tabs[0]) != nullptr) continue;
+            MainWidget::create_restored_window(windows[0], state);
+        }
+        if (windows[0]->doc() != nullptr && !parser->isSet("nofocus")) {
+            focus_on_widget(windows[0]);
+        }
+    }
 
     invalidate_render();
 
