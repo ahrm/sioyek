@@ -748,6 +748,12 @@ int main(int argc, char* args[]) {
     parser->process(app.arguments());
 
     configure_paths();
+    if (parser->isSet("key-config")) {
+        user_keys_paths = { Path(parser->value("key-config").toStdWString()) };
+    }
+    if (parser->isSet("prefs-config")) {
+        user_config_paths = { Path(parser->value("prefs-config").toStdWString()) };
+    }
     verify_config_paths();
 
 

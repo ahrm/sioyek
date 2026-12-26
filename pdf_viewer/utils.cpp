@@ -2001,6 +2001,12 @@ QCommandLineParser* get_command_line_parser() {
     QCommandLineOption shared_database_path_option("shared-database-path", "Specify which file to use for shared data (bookmarks, highlights, etc.)", "path");
     parser->addOption(shared_database_path_option);
 
+    QCommandLineOption key_config_option("key-config", "Use <path> instead of the usual user key bindings file at startup.", "path");
+    parser->addOption(key_config_option);
+
+    QCommandLineOption prefs_config_option("prefs-config", "Use <path> instead of the usual user preferences file at startup.", "path");
+    parser->addOption(prefs_config_option);
+
     QCommandLineOption verbose_option("verbose", "Print extra information in commnad line.");
     parser->addOption(verbose_option);
 
