@@ -129,6 +129,7 @@ extern bool HIGHLIGHT_LINK_DESTINATION;
 extern float TEXT_SELECTION_MINIMUM_DISTANCE;
 extern float VISUAL_MARK_NEXT_PAGE_FRACTION;
 extern float VISUAL_MARK_NEXT_PAGE_THRESHOLD;
+extern bool RULER_STICK_TO_BOTTOM;
 extern float SMALL_PIXMAP_SCALE;
 extern std::wstring EXECUTE_COMMANDS[26];
 extern float HIGHLIGHT_COLORS[26 * 3];
@@ -4108,7 +4109,8 @@ bool MainWidget::focus_on_visual_mark_pos(bool moving_down) {
         return true;
     }
 
-    if ((moving_down && (ruler_window_rect.y0 < -thresh)) || ((!moving_down) && (ruler_window_rect.y1 > thresh))) {
+    float down_y = RULER_STICK_TO_BOTTOM ? ruler_window_rect.y1 : ruler_window_rect.y0;
+    if ((moving_down && down_y < -thresh) || (!moving_down && ruler_window_rect.y1 > thresh)) {
         main_document_view->goto_vertical_line_pos();
         return true;
     }
@@ -5038,8 +5040,9 @@ AbsoluteRect MainWidget::move_visual_mark(int offset) {
     //main_document_view->set_vertical_line_rect(ruler_rect);
     if (focus_on_visual_mark_pos(moving_down)) {
         if (!main_document_view->is_two_page_mode()) {
+            std::optional<NormalizedWindowRect> ruler_window_rect = main_document_view->get_ruler_window_rect();
             float distance = (main_document_view->get_view_height() / main_document_view->get_zoom_level()) * VISUAL_MARK_NEXT_PAGE_FRACTION / 2;
-            main_document_view->move_absolute(0, distance);
+            main_document_view->move_absolute(0, moving_down && RULER_STICK_TO_BOTTOM ? -distance : distance);
         }
     }
     if (is_reading) {
@@ -6204,6 +6207,7 @@ void MainWidget::handle_goto_highlight() {
             if (pending_command_instance) {
                 pending_command_instance->set_generic_requirement(hl->selection_begin.y);
             }
+            set_selected_highlight_index(doc()->get_highlight_index_with_uuid(hl->uuid));
             advance_command(std::move(pending_command_instance));
         },
         [&](Highlight* hl) {
@@ -10134,6 +10138,9 @@ QString MainWidget::handle_action_in_menu(std::wstring action) {
         }
         if (action == L"select") {
             selector_widget->simulate_select();
+        }
+        if (action == L"edit") {
+            selector_widget->handle_edit();
         }
         if (action == L"get") {
             return selector_widget->get_selected_item();

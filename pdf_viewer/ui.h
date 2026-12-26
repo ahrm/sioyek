@@ -117,6 +117,7 @@ class BaseSelectorWidget : public QWidget {
 protected:
     BaseSelectorWidget(QAbstractItemView* item_view, bool fuzzy, QStandardItemModel* item_model, MainWidget* parent);
 
+    void keyPressEvent(QKeyEvent* event) override;
     void on_text_changed(const QString& text);
 
 

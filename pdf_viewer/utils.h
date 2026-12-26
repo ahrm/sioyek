@@ -523,6 +523,7 @@ public:
 #endif
 
 std::wstring get_path_extras_file_name(const std::wstring& path);
+QJsonObject parse_extras(const QByteArray& data);
 QString translate_key_mapping_to_macos(QString mapping);
 
 bool is_platform_meta_pressed(QKeyEvent* kevent);
