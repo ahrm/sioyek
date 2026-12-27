@@ -9,7 +9,6 @@
 #include <map>
 #include <regex>
 #include <qcryptographichash.h>
-#include <qjsondocument.h>
 #include "path.h"
 #include <qjsonarray.h>
 #include <qjsonobject.h>
