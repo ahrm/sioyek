@@ -100,6 +100,27 @@ std::wstring get_path_extras_file_name(const std::wstring& path_) {
     return extras_file_path;
 }
 
+QJsonObject parse_extras(const QByteArray& data) {
+    // Qt's recursive JSON parser can exhaust small worker stacks before its own depth limit.
+    int depth = 0;
+    bool in_string = false;
+    bool escaped = false;
+    for (char c : data) {
+        if (escaped) {
+            escaped = false;
+        } else if (in_string && c == '\\') {
+            escaped = true;
+        } else if (c == '"') {
+            in_string = !in_string;
+        } else if (!in_string && (c == '{' || c == '[')) {
+            if (++depth > 64) return {};
+        } else if (!in_string && (c == '}' || c == ']')) {
+            if (--depth < 0) return {};
+        }
+    }
+    return QJsonDocument::fromJson(data).object();
+}
+
 void get_path_epub_size(const std::wstring& path, float* out_width, float* out_height) {
     QString extras_file_path = QString::fromStdWString(get_path_extras_file_name(path));
     QFileInfo extras_file_info(extras_file_path);
@@ -110,9 +131,7 @@ void get_path_epub_size(const std::wstring& path, float* out_width, float* out_h
     if (extras_file_info.exists()) {
         QFile extras_file(extras_file_path);
         if (extras_file.open(QIODevice::ReadOnly)) {
-            QByteArray data = extras_file.readAll();
-            QJsonDocument doc = QJsonDocument::fromJson(data);
-            QJsonObject object = doc.object();
+            QJsonObject object = parse_extras(extras_file.readAll());
             if (object.find("epub_width") != object.end()) {
                 width = object["epub_width"].toDouble();
                 height = object["epub_height"].toDouble();
