@@ -7,7 +7,6 @@
 #include <mupdf/fitz.h>
 //#include <gl/glew.h>
 #include <qopengl.h>
-#include <variant>
 #include <qjsonobject.h>
 #include <qdatetime.h>
 #include <qpixmap.h>
