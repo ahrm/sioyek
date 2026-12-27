@@ -5278,6 +5278,7 @@ std::wstring MainWidget::synctex_under_pos(WindowPos position) {
             if (column < 0) column = 0;
             int tag = synctex_node_tag(node);
             const char* file_name = synctex_scanner_get_name(scanner, tag);
+            if (!file_name) continue;
             QString new_path;
 #ifdef Q_OS_WIN
             // the path returned by synctex is formatted in unix style, for example it is something like this
@@ -5286,7 +5287,9 @@ std::wstring MainWidget::synctex_under_pos(WindowPos position) {
             // to windows style and make sure the driver letter is capitalized
             QDir file_path = QDir(file_name);
             new_path = QDir::toNativeSeparators(file_path.absolutePath());
-            new_path[0] = new_path[0].toUpper();
+            if (!new_path.isEmpty()) {
+                new_path[0] = new_path[0].toUpper();
+            }
             if (VIMTEX_WSL_FIX) {
                 new_path = file_name;
             }
@@ -5295,17 +5298,24 @@ std::wstring MainWidget::synctex_under_pos(WindowPos position) {
             new_path = file_name;
 #endif
 
-            std::string line_string = std::to_string(line);
-            std::string column_string = std::to_string(column);
-
             if (inverse_search_command.size() > 0) {
-#ifdef Q_OS_WIN
-                QString command = QString::fromStdWString(inverse_search_command).arg(new_path, line_string.c_str(), column_string.c_str());
-#else
-                QString command = QString::fromStdWString(inverse_search_command).arg(file_name, line_string.c_str(), column_string.c_str());
-#endif
-                QStringList args = QProcess::splitCommand(command);
-                QProcess::startDetached(args[0], args.mid(1));
+                QStringList args = QProcess::splitCommand(QString::fromStdWString(inverse_search_command));
+                if (!args.isEmpty()) {
+                    for (int arg_i = 1; arg_i < args.size(); ++arg_i) {
+                        QString out;
+                        const QString& arg = args[arg_i];
+                        for (int i = 0; i < arg.size(); ++i) {
+                            if (arg[i] == '%' && i + 1 < arg.size() && arg[i + 1] >= '1' && arg[i + 1] <= '3') {
+                                int idx = arg[++i].unicode() - '1';
+                                out += (idx == 0) ? new_path : (idx == 1) ? QString::number(line) : QString::number(column);
+                            } else {
+                                out += arg[i];
+                            }
+                        }
+                        args[arg_i] = std::move(out);
+                    }
+                    QProcess::startDetached(args[0], args.mid(1));
+                }
             }
             else {
                 show_error_message(L"inverse_search_command is not set in prefs_user.config");
