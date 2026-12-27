@@ -4740,7 +4740,7 @@ void MainWidget::handle_link_click(const PdfLink& link) {
         return;
     }
 
-    if (link.uri.substr(0, 4).compare("file") == 0) {
+    if (link.uri.substr(0, 5).compare("file:") == 0) {
         QString path_uri;
         if (link.uri.substr(0, 7) == "file://") {
             path_uri = QString::fromStdString(link.uri.substr(7, link.uri.size() - 7)); // skip file://
@@ -4773,10 +4773,12 @@ void MainWidget::handle_link_click(const PdfLink& link) {
                     return;
                 }
             }
-            else {
-                std::string page_string = parts.at(1).toStdString();
-                page_string = page_string.substr(5, page_string.size() - 5);
-                page = QString::fromStdString(page_string).toInt() - 1;
+            else if (parts.at(1).startsWith("page=", Qt::CaseInsensitive)) {
+                bool ok = false;
+                int parsed_page = parts.at(1).mid(5).toInt(&ok);
+                if (ok && parsed_page > 0) {
+                    page = parsed_page - 1;
+                }
             }
         }
         push_state();
