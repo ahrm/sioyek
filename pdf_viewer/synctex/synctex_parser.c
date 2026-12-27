@@ -774,7 +774,6 @@ static synctex_reader_p synctex_reader_init_with_output_file(synctex_reader_p re
             (char *)_synctex_malloc(reader->size+1); /*  one more character for null termination */
         if (NULL == reader->start) {
             _synctex_error("!  malloc error in synctex_reader_init_with_output_file.");
-        bailey:
 #ifdef SYNCTEX_DEBUG
             return reader;
 #else
@@ -904,10 +903,14 @@ SYNCTEX_INLINE static void _synctex_will_free(synctex_node_p node) {
  */
 static void _synctex_free_node(synctex_node_p node) {
     if (node) {
+        synctex_node_p sibling;
+        synctex_node_p child;
         SYNCTEX_SCANNER_REMOVE_HANDLE_TO(node);
         SYNCTEX_WILL_FREE(node);
-        synctex_node_free(__synctex_tree_sibling(node));
-        synctex_node_free(_synctex_tree_child(node));
+        sibling = __synctex_tree_reset_sibling(node);
+        child = _synctex_tree_reset_child(node);
+        synctex_node_free(sibling);
+        synctex_node_free(child);
         _synctex_free(node);
     }
     return;
@@ -919,6 +922,7 @@ static void _synctex_free_node(synctex_node_p node) {
  *  It is not owned by its parent, unless it is its first child.
  *  This destructor is for all handles.
  */
+/*
 static void _synctex_free_handle_old(synctex_node_p handle) {
   if (handle) {
     _synctex_free_handle_old(__synctex_tree_sibling(handle));
@@ -927,6 +931,7 @@ static void _synctex_free_handle_old(synctex_node_p handle) {
   }
   return;
 }
+*/
 static void _synctex_free_handle(synctex_node_p handle) {
   if (handle) {
     synctex_node_p n = handle;
@@ -934,6 +939,7 @@ static void _synctex_free_handle(synctex_node_p handle) {
     __synctex_tree_set_parent(n, NULL);
   down:
     while ((nn = _synctex_tree_child(n))) {
+      __synctex_tree_set_parent(nn, n);
       n = nn;
     };
   right:
@@ -962,9 +968,11 @@ static void _synctex_free_handle(synctex_node_p handle) {
  */
 static void _synctex_free_leaf(synctex_node_p node) {
     if (node) {
+        synctex_node_p sibling;
         SYNCTEX_SCANNER_REMOVE_HANDLE_TO(node);
         SYNCTEX_WILL_FREE(node);
-        synctex_node_free(__synctex_tree_sibling(node));
+        sibling = __synctex_tree_reset_sibling(node);
+        synctex_node_free(sibling);
         _synctex_free(node);
     }
     return;
@@ -1228,9 +1236,11 @@ static synctex_node_p _synctex_new_input(synctex_scanner_p scanner) {
 
 static void _synctex_free_input(synctex_node_p node){
     if (node) {
+        synctex_node_p sibling;
         SYNCTEX_SCANNER_REMOVE_HANDLE_TO(node);
         SYNCTEX_WILL_FREE(node);
-        synctex_node_free(__synctex_tree_sibling(node));
+        sibling = __synctex_tree_reset_sibling(node);
+        synctex_node_free(sibling);
         _synctex_free(_synctex_data_name(node));
         _synctex_free(node);
     }
@@ -3658,7 +3668,7 @@ static char * _synctex_abstract_proxy(synctex_node_p node) {
                synctex_node_line(node),
                _synctex_data_h(node),
                _synctex_data_v(node),
-               node,
+               (void*)node, // Fix GCC warning: %p expects a void* according to POSIX
                _synctex_node_abstract(N));
     }
     return abstract;
@@ -3742,7 +3752,7 @@ static char * _synctex_abstract_proxy_hbox(synctex_node_p node) {
                synctex_node_width(node),
                synctex_node_height(node),
                synctex_node_depth(node),
-               node
+               (void*)node // Fix GCC warning: %p expects a void* according to POSIX
                SYNCTEX_PRINT_CHARINDEX_WHAT);
     }
     return abstract;
@@ -4562,7 +4572,7 @@ next_line:
             _synctex_error("Problem with Y offset in the Post Scriptum.");
             return fs.status;
         }
-        scanner->x_offset = fs.value;
+        scanner->y_offset = fs.value;
         goto next_line;
     } else if (status<SYNCTEX_STATUS_EOF){
         goto report_record_problem;
@@ -5490,7 +5500,6 @@ content_loop:
 #       pragma mark + SCAN KERN
 #   endif
             ns = _synctex_parse_new_kern(scanner);
-        continue_scan:
             if (ns.status == SYNCTEX_STATUS_OK) {
                 if (child) {
                     _synctex_node_set_sibling(child,ns.node);
@@ -5796,6 +5805,13 @@ SYNCTEX_INLINE static synctex_ns_s _synctex_post_process_ref(synctex_node_p ref)
             synctex_tree_set_friend(sub_ns.node,ns.node);
             ns.node = sub_ns.node;
         }
+        /*  Ensure ref is fully detached before freeing,
+         *  even if __synctex_replace_ref did not detach it
+         *  (e.g. because the ref had no parent).
+         *  Otherwise _synctex_free_leaf would chase the
+         *  stale sibling pointer into the live tree.  */
+        __synctex_tree_reset_sibling(ref);
+        __synctex_tree_reset_parent(ref);
         synctex_node_free(ref);
         ref = next_ref;
     }
@@ -6058,10 +6074,12 @@ synctex_scanner_p synctex_scanner_new_with_output_file(const char * output, cons
         _synctex_error("malloc problem");
         return NULL;
     }
-    if ((scanner->reader = synctex_reader_init_with_output_file(scanner->reader, output, build_directory))) {
+    if (synctex_reader_init_with_output_file(scanner->reader, output, build_directory)) {
         return parse? synctex_scanner_parse(scanner):scanner;
     }
-    _synctex_error("No file?");
+    // don't warn to terminal if no file is present, this is a library.
+    // _synctex_error("No file?");
+    synctex_scanner_free(scanner);
     return NULL;
 }
 
@@ -6070,10 +6088,6 @@ synctex_scanner_p synctex_scanner_new_with_output_file(const char * output, cons
 int synctex_scanner_free(synctex_scanner_p scanner) {
     int node_count = 0;
     if (scanner) {
-        if (SYNCTEX_FILE) {
-            gzclose(SYNCTEX_FILE);
-            SYNCTEX_FILE = NULL;
-        }
         synctex_node_free(scanner->sheet);
         synctex_node_free(scanner->form);
         synctex_node_free(scanner->input);
@@ -6105,17 +6119,6 @@ synctex_scanner_p synctex_scanner_parse(synctex_scanner_p scanner) {
     scanner->x_offset = scanner->y_offset = 6.027e23f;
     scanner->reader->line_number = 1;
     
-    SYNCTEX_START = (char *)malloc(SYNCTEX_BUFFER_SIZE+1); /*  one more character for null termination */
-    if (NULL == SYNCTEX_START) {
-        _synctex_error("!  malloc error in synctex_scanner_parse.");
-    bailey:
-#ifdef SYNCTEX_DEBUG
-        return scanner;
-#else
-        synctex_scanner_free(scanner);
-        return NULL;
-#endif
-    }
     synctex_scanner_set_display_switcher(scanner, 1000);
     SYNCTEX_END = SYNCTEX_START+SYNCTEX_BUFFER_SIZE;
     /*  SYNCTEX_END always points to a null terminating character.
@@ -6129,7 +6132,13 @@ synctex_scanner_p synctex_scanner_parse(synctex_scanner_p scanner) {
     status = _synctex_scan_preamble(scanner);
     if (status<SYNCTEX_STATUS_OK) {
         _synctex_error("Bad preamble\n");
-        goto bailey;
+        bailey:
+#ifdef SYNCTEX_DEBUG
+            return scanner;
+#else
+            synctex_scanner_free(scanner);
+            return NULL;
+#endif
     }
     status = _synctex_scan_content(scanner);
     if (status<SYNCTEX_STATUS_OK) {
@@ -7259,7 +7268,7 @@ SYNCTEX_INLINE static synctex_iterator_p _synctex_iterator_new(synctex_node_p re
         iterator->count0 = iterator->count = count;
     }
     return iterator;
-};
+}
 
 void synctex_iterator_free(synctex_iterator_p iterator) {
     if (iterator) {
