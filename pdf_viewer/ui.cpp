@@ -1584,11 +1584,24 @@ std::wstring BaseSelectorWidget::get_selected_text() {
 }
 
 void BaseSelectorWidget::keyPressEvent(QKeyEvent* event) {
-    if (event->key() == Qt::Key_Up || event->key() == Qt::Key_Down) {
-        event->accept();
+    if (event->key() == Qt::Key_Escape) {
+        QWidget::keyPressEvent(event);
         return;
     }
-    QWidget::keyPressEvent(event);
+    MainWidget* main_widget = dynamic_cast<MainWidget*>(parentWidget());
+    if (main_widget) {
+        bool is_shift_pressed = event->modifiers() & Qt::ShiftModifier;
+        bool is_control_pressed = is_platform_control_pressed(event);
+        bool is_meta_pressed = is_platform_meta_pressed(event);
+        bool is_alt_pressed = event->modifiers() & Qt::AltModifier;
+        std::unique_ptr<Command> command = main_widget->input_handler->get_menu_command(
+            main_widget, event, is_shift_pressed, is_control_pressed, is_meta_pressed, is_alt_pressed);
+        if (command && command->is_menu_command()) {
+            QWidget::keyPressEvent(event);
+            return;
+        }
+    }
+    event->accept();
 }
 
 bool BaseSelectorWidget::eventFilter(QObject* obj, QEvent* event) {
