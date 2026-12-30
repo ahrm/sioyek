@@ -104,7 +104,9 @@ jobs:
             ref: development
 
     - name: Install dependencies
-      run: sudo apt install libharfbuzz-dev libxrandr-dev libxi-dev libglu1-mesa-dev libfuse2t64 libxcb-cursor0 libspeechd2
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y libharfbuzz-dev libxrandr-dev libxi-dev libglu1-mesa-dev libfuse2t64 libxcb-cursor0 libspeechd2
       
     - name: Install Qt
       uses: jurplel/install-qt-action@v4
@@ -142,6 +144,8 @@ jobs:
       with:
         version: '6.12.1'
         arch: win64_msvc2022_64
+        # aqt 3.3.0 predates the architecture-specific Windows repositories in Qt 6.11+.
+        aqtsource: git+https://github.com/miurahr/aqtinstall.git@4c759852b1108cc801d8e24979136b895b5155d4
         modules: 'qtmultimedia qtspeech'
         cache: true
 
