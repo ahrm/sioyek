@@ -82,8 +82,10 @@
 #include "document_view.h"
 #include "pdf_view_opengl_widget.h"
 #include "config.h"
-#include "utf8.h"
-#include "synctex/synctex_parser.h"
+#include <utf8.h>
+#ifndef SIOYEK_ANDROID
+#include <synctex_parser.h>
+#endif
 #include "path.h"
 #include "touchui/TouchMarkSelector.h"
 #include "checksum.h"

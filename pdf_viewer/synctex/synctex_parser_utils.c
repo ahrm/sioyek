@@ -1,11 +1,11 @@
 /* 
- Copyright (c) 2008-2017 jerome DOT laurens AT u-bourgogne DOT fr
+ Copyright (c) 2008-2024 jerome DOT laurens AT u-bourgogne DOT fr
  
  This file is part of the __SyncTeX__ package.
  
- [//]: # (Latest Revision: Fri Jul 14 16:20:41 UTC 2017)
- [//]: # (Version: 1.21)
- 
+ Version: see synctex_version.h
+ Latest Revision: Thu Mar 21 14:12:58 UTC 2024
+
  See `synctex_parser_readme.md` for more details
  
  ## License
@@ -65,7 +65,6 @@
 
 #ifdef SYNCTEX_WINDOWS
 #include <windows.h>
-#include <shlwapi.h> /* Use shlwapi.lib */
 #endif
 
 void *_synctex_malloc(size_t size) {
@@ -77,16 +76,14 @@ void *_synctex_malloc(size_t size) {
 }
 
 void _synctex_free(void * ptr) {
-    if (ptr) {
-        free(ptr);
-    }
+  free(ptr);
 }
 
 #if !defined(_WIN32)
 #   include <syslog.h>
 #endif
 
-__attribute__((__format__ (__printf__, 3, 0)))
+SYNCTEX_ATTRIBUTE_FORMAT_PRINTF(3, 0)
 static int _synctex_log(int level, const char * prompt, const char * reason,va_list arg) {
 	int result;
 #	ifdef SYNCTEX_RECENT_WINDOWS
@@ -133,7 +130,7 @@ static int _synctex_log(int level, const char * prompt, const char * reason,va_l
 	return result;
 }
 
-__attribute__((__format__ (__printf__, 1, 2)))
+SYNCTEX_ATTRIBUTE_FORMAT_PRINTF(1, 2)
 int _synctex_error(const char * reason,...) {
     va_list arg;
     int result;
@@ -147,7 +144,7 @@ int _synctex_error(const char * reason,...) {
     return result;
 }
 
-__attribute__((__format__ (__printf__, 1, 2)))
+SYNCTEX_ATTRIBUTE_FORMAT_PRINTF(1, 2)
 int _synctex_debug(const char * reason,...) {
     va_list arg;
     int result;
@@ -166,15 +163,6 @@ void _synctex_strip_last_path_extension(char * string) {
 	if(NULL != string){
 		char * last_component = NULL;
 		char * last_extension = NULL;
-//#       if defined(SYNCTEX_WINDOWS)
-//		last_component = PathFindFileName(string);
-//		last_extension = PathFindExtension(string);
-//		if(last_extension == NULL)return;
-//		if(last_component == NULL)last_component = string;
-//		if(last_extension>last_component){/* filter out paths like "my/dir/.hidden" */
-//			last_extension[0] = '\0';
-//		}
-//#       else
 		char * next = NULL;
 		/*  first we find the last path component */
 		if(NULL == (last_component = strstr(string,"/"))){
@@ -185,12 +173,12 @@ void _synctex_strip_last_path_extension(char * string) {
 				last_component = next+1;
 			}
 		}
-#               if defined(SYNCTEX_OS2)
-		/*  On OS2, the '\' is also a path separator. */
+#               if defined(SYNCTEX_OS2) || defined(SYNCTEX_WINDOWS)
+		/*  On OS2 and Windows, the '\' is also a path separator. */
 		while((next = strstr(last_component,"\\"))){
 			last_component = next+1;
 		}
-#               endif /* SYNCTEX_OS2 */
+#               endif /* SYNCTEX_OS2 || SYNCTEX_WINDOWS */
 		/*  then we find the last path extension */
 		if((last_extension = strstr(last_component,"."))){
 			++last_extension;
@@ -202,7 +190,6 @@ void _synctex_strip_last_path_extension(char * string) {
 				last_extension[0] = '\0';
 			}
 		}
-//#       endif /* SYNCTEX_WINDOWS */
 	}
 }
 
@@ -314,12 +301,7 @@ int _synctex_copy_with_quoting_last_path_component(const char * src, char ** des
 				if(strlen(src)<size) {
 					if((dest = (char *)malloc(size+2))) {
 						char * dpc = dest + (lpc-src);	/*	dpc is the last path component of dest.	*/
-						if(dest != strncpy(dest,src,size)) {
-							_synctex_error("!  _synctex_copy_with_quoting_last_path_component: Copy problem");
-							free(dest);
-							dest = NULL;/*  Don't forget to reinitialize. */
-							return -2;
-						}
+						memcpy(dest,src,size);
 						memmove(dpc+1,dpc,strlen(dpc)+1);	/*	Also move the null terminating character. */
 						dpc[0]='"';
 						dpc[strlen(dpc)+1]='\0';/*	Consistency test */
@@ -329,7 +311,7 @@ int _synctex_copy_with_quoting_last_path_component(const char * src, char ** des
 					return -1;	/*	Memory allocation error.	*/
 				}
 				_synctex_error("!  _synctex_copy_with_quoting_last_path_component: Internal inconsistency");
-				return -3;
+				return -2;
 			}
 			return 0;	/*	Success. */
 		}
@@ -338,9 +320,6 @@ int _synctex_copy_with_quoting_last_path_component(const char * src, char ** des
 	}
 	return 1; /*  Bad parameter, this value is subject to changes. */
 }
-
-/*  The client is responsible of the management of the returned string, if any. */
-char * _synctex_merge_strings(const char * first,...);
 
 char * _synctex_merge_strings(const char * first,...) {
 	va_list arg;
@@ -370,13 +349,7 @@ char * _synctex_merge_strings(const char * first,...) {
 			do {
 				if((size = strlen(temp))>0) {
 					/*  There is something to merge */
-					if(dest != strncpy(dest,temp,size)) {
-						_synctex_error("!  _synctex_merge_strings: Copy problem");
-						free(result);
-						result = NULL;
-						va_end(arg);
-						return NULL;
-					}
+					memcpy(dest,temp,size);
 					dest += size;
 				}
 			} while( (temp = va_arg(arg, const char *)) != NULL);
@@ -571,4 +544,121 @@ const char * _synctex_get_io_mode_name(synctex_io_mode_t io_mode) {
     static const char * synctex_io_modes[4] = {"r","rb","a","ab"}; 
     unsigned index = ((io_mode & synctex_io_gz_mask)?1:0) + ((io_mode & synctex_io_append_mask)?2:0);// bug pointed out by Jose Alliste
     return synctex_io_modes[index];
+}
+
+typedef int(*synctex_parse_int_f)(char * ptr, char ** endptr);
+
+static int _synctex_parse_int_C(char * ptr, char ** endptr) {
+	return (int)strtol(ptr, endptr, 10);
+}
+/**
+ * This was initially suggested by user202729.
+ *
+ */
+static int _synctex_parse_int_raw1(char * ptr, char ** endptr) {
+  int result = 0;
+	while (*ptr==' ') {
+    ptr++;
+  }
+  synctex_bool_t negative = (*ptr=='-');
+  if (negative) {
+    ptr++;
+  } else if (*ptr=='+') {
+    ptr++;
+  }
+  while (*ptr>='0' && *ptr<='9') {
+    result = 10 * result + (*ptr - '0');
+    ptr++;
+  }
+	if (endptr) {
+    *endptr = ptr;
+	}
+  return negative? -result : result;
+}
+
+static int _synctex_parse_int_raw2(char * ptr, char ** endptr) {
+  int result = 0;
+	unsigned digits = 10;
+  while (*ptr==' ') {
+    ptr++;
+  }
+  synctex_bool_t negative = (*ptr=='-');
+  if (negative) {
+    ptr++;
+  } else if (*ptr=='+') {
+    ptr++;
+  }
+  while (*ptr>='0' && *ptr<='9') {
+    result = (result << 3) + (result << 1) + (*ptr - '0');
+    ptr++;
+		digits--;
+		if (digits) {
+			continue;
+		}
+	// We got nine digits so far
+		// Shall we overflow or underflow?
+		const int max = negative ? -INT_MIN : INT_MAX;
+		while (*ptr>='0' && *ptr<='9') {
+			int i = *ptr - '0';
+			// We test if result * 10 + (*ptr - '0') <= max
+			if ( result < (max - i) / 10 ) {
+in_range:
+				result = result * 10 + i;
+        ptr++;
+			} else if ( result > (max - i) / 10 ) {
+				result = max;
+out_of_range:
+				ptr++;
+        while (*ptr>='0' && *ptr<='9') {
+					ptr++;
+				}
+				goto will_return;
+			} else if ( result % 10 > (max - i) %10 ) {
+				goto out_of_range;
+			} else {
+				goto in_range;
+			}
+		}
+		break;
+  }
+will_return:
+	if (endptr) {
+    *endptr = ptr;
+	}
+  return negative? -result : result;
+}
+
+static synctex_parse_int_f synctex_parse_int_do = & _synctex_parse_int_C;
+
+synctex_parse_int_policy_t synctex_parse_int_policy(synctex_parse_int_policy_t policy) {
+	if (policy == synctex_parse_int_policy_request) {
+		if ( ( synctex_parse_int_do = &_synctex_parse_int_raw1 ) ) {
+			return synctex_parse_int_policy_raw1;
+		}
+		if ( ( synctex_parse_int_do = &_synctex_parse_int_raw2 ) ) {
+			return synctex_parse_int_policy_raw2;
+		}
+		return synctex_parse_int_policy_C;
+	} else if (policy == synctex_parse_int_policy_raw1) {
+#if SYNCTEX_DEBUG > 500
+    printf("synctex_parse_int_policy: raw1");
+#endif
+		synctex_parse_int_do = &_synctex_parse_int_raw1;
+	} else if (policy == synctex_parse_int_policy_raw2) {
+#if SYNCTEX_DEBUG > 500
+    printf("synctex_parse_int_policy: raw2");
+#endif
+		synctex_parse_int_do = &_synctex_parse_int_raw2;
+	} else {
+#if SYNCTEX_DEBUG > 500
+    printf("synctex_parse_int_policy: C");
+#endif
+		synctex_parse_int_do = &_synctex_parse_int_C;
+	  return synctex_parse_int_policy_C;
+	}
+	return policy;
+}
+
+int synctex_parse_int(char * ptr, char ** endptr) {
+	return (*synctex_parse_int_do)(ptr, endptr);
 }

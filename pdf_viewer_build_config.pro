@@ -2,11 +2,61 @@ TEMPLATE = app
 TARGET = sioyek
 VERSION = 2.0.0
 
-INCLUDEPATH += ./pdf_viewer \
-               mupdf/include
+INCLUDEPATH += ./pdf_viewer
 
-!android{
+system_sqlite {
+    CONFIG += link_pkgconfig
+    PKGCONFIG += sqlite3
+} else {
+    INCLUDEPATH += third_party/sqlite
+    HEADERS += third_party/sqlite/sqlite3.h third_party/sqlite/sqlite3ext.h
+    SOURCES += third_party/sqlite/sqlite3.c
+}
+
+!system_rapidfuzz {
+    INCLUDEPATH += third_party/rapidfuzz/include
+    HEADERS += third_party/rapidfuzz/include/rapidfuzz/fuzz.hpp
+}
+
+system_utfcpp {
+    INCLUDEPATH += $$UTFCPP_INCLUDE_DIR
+} else {
+    INCLUDEPATH += third_party/utfcpp
+    HEADERS += third_party/utfcpp/utf8.h $$files($$PWD/third_party/utfcpp/utf8/*.h)
+}
+
+system_mupdf {
+    android: error("Android requires the MuPDF JNI library")
+    !isEmpty(MUPDF_LIBS) {
+        LIBS += $$MUPDF_LIBS
+    } else:packagesExist(mupdf) {
+        CONFIG += link_pkgconfig
+        PKGCONFIG += mupdf
+    } else {
+        # Upstream MuPDF does not install a pkg-config file.
+        LIBS += -lmupdf
+    }
+} else {
+    INCLUDEPATH += mupdf/include
+    unix:!android {
+        LIBS += $$PWD/mupdf/build/release/libmupdf.a \
+                $$PWD/mupdf/build/release/libmupdf-third.a \
+                $$PWD/mupdf/build/release/libmupdf-threads.a
+        !mac: LIBS += -lharfbuzz
+    }
+}
+
+# Link the full zlib implementation before MuPDF's subset of zlib objects.
+system_zlib {
+    CONFIG += link_pkgconfig
+    PKGCONFIG += zlib
+} else:!android {
     INCLUDEPATH += zlib
+    unix: QMAKE_CFLAGS += -DHAVE_UNISTD_H
+    SOURCES += zlib/adler32.c zlib/compress.c zlib/crc32.c zlib/deflate.c \
+               zlib/gzclose.c zlib/gzlib.c zlib/gzread.c zlib/gzwrite.c \
+               zlib/infback.c zlib/inffast.c zlib/inflate.c zlib/inftrees.c \
+               zlib/trees.c zlib/uncompr.c zlib/zutil.c
 }
           
 
@@ -84,7 +134,6 @@ HEADERS += pdf_viewer/book.h \
            pdf_viewer/document.h \
            pdf_viewer/document_view.h \
            pdf_viewer/fts_fuzzy_match.h \
-           pdf_viewer/rapidfuzz_amalgamated.hpp \
            pdf_viewer/input.h \
            pdf_viewer/main_widget.h \
            pdf_viewer/pdf_renderer.h \
@@ -92,16 +141,10 @@ HEADERS += pdf_viewer/book.h \
            pdf_viewer/checksum.h \
            pdf_viewer/new_file_checker.h \
            pdf_viewer/coordinates.h \
-           pdf_viewer/sqlite3.h \
-           pdf_viewer/sqlite3ext.h \
            pdf_viewer/ui.h \
            pdf_viewer/path.h \
-           pdf_viewer/utf8.h \
            pdf_viewer/utils.h \
            pdf_viewer/mysortfilterproxymodel.h \
-           pdf_viewer/utf8/checked.h \
-           pdf_viewer/utf8/core.h \
-           pdf_viewer/utf8/unchecked.h \
            pdf_viewer/RunGuard.h \
            pdf_viewer/OpenWithApplication.h \
            fzf/fzf.h
@@ -120,7 +163,6 @@ SOURCES += pdf_viewer/book.cpp \
            pdf_viewer/checksum.cpp \
            pdf_viewer/new_file_checker.cpp \
            pdf_viewer/coordinates.cpp \
-           pdf_viewer/sqlite3.c \
            pdf_viewer/ui.cpp \
            pdf_viewer/path.cpp \
            pdf_viewer/utils.cpp \
@@ -129,12 +171,15 @@ SOURCES += pdf_viewer/book.cpp \
            pdf_viewer/OpenWithApplication.cpp \
            fzf/fzf.c
 
-!android{
-           HEADERS += pdf_viewer/synctex/synctex_parser.h \
-           pdf_viewer/synctex/synctex_parser_utils.h
-           
-           SOURCES += pdf_viewer/synctex/synctex_parser.c \
-           pdf_viewer/synctex/synctex_parser_utils.c
+!android:system_synctex {
+    CONFIG += link_pkgconfig
+    PKGCONFIG += synctex
+} else:!android {
+    INCLUDEPATH += pdf_viewer/synctex
+    HEADERS += pdf_viewer/synctex/synctex_parser.h \
+               pdf_viewer/synctex/synctex_parser_utils.h
+    SOURCES += pdf_viewer/synctex/synctex_parser.c \
+               pdf_viewer/synctex/synctex_parser_utils.c
 }
 
 
@@ -156,17 +201,14 @@ win32{
     DEFINES += _CRT_SECURE_NO_WARNINGS _CRT_NONSTDC_NO_DEPRECATE NOMINMAX
     RC_ICONS = pdf_viewer\icon2.ico
 
-    LIBS += -Lmupdf\platform\win32\x64\Release -llibmupdf -Lzlib -lzlib
-
-    # CONFIG(debug){
-        # LIBS += -Lmupdf\platform\win32\x64\Debug -llibmupdf -Lzlib -lzlib
-    # }
-    # CONFIG(release){
-        # LIBS += -Lmupdf\platform\win32\x64\Release -llibmupdf -Lzlib -lzlib
-    # }
-
-    # LIBS += -llibmupdf -Lzlib -lzlib
-    #LIBS += -Llibs -llibmupdf
+    !system_mupdf {
+        CONFIG(debug, debug|release) {
+            LIBS += -L$$PWD/mupdf/platform/win32/x64/Debug
+        } else {
+            LIBS += -L$$PWD/mupdf/platform/win32/x64/Release
+        }
+        LIBS += -llibmupdf
+    }
     LIBS += opengl32.lib
 }
 
@@ -174,13 +216,8 @@ unix:!mac:!android {
 
     QMAKE_CXXFLAGS += -std=c++20
 
-    CONFIG(linux_app_image){
-        LIBS += -ldl -Lmupdf/build/release -lmupdf -lmupdf-third -lmupdf-threads -lharfbuzz -lz
-    } else {
-        DEFINES += NON_PORTABLE
-        DEFINES += LINUX_STANDARD_PATHS
-        LIBS += -ldl -lmupdf -lmupdf-third -lgumbo -lharfbuzz -lfreetype -ljbig2dec -ljpeg -lmujs -lopenjp2 -lz
-    }
+    LIBS += -ldl
+    !linux_app_image: DEFINES += NON_PORTABLE LINUX_STANDARD_PATHS
 
     isEmpty(PREFIX){
         PREFIX = /usr
@@ -211,7 +248,7 @@ unix:!mac:!android {
 
 mac {
     QMAKE_CXXFLAGS += -std=c++20
-    LIBS += -ldl -L$$PWD/mupdf/build/release -lmupdf -lmupdf-third -lmupdf-threads -lz
+    LIBS += -ldl
     CONFIG+=sdk_no_version_check
     QMAKE_MACOSX_DEPLOYMENT_TARGET = 15
     ICON = pdf_viewer\icon2.ico

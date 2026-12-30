@@ -13,8 +13,9 @@ on:
 
 jobs:
   upload-release:
-    if: ${{ (github.event_name == 'workflow_dispatch') || (github.event_name != 'pull_request') }}
-    runs-on: ubuntu-20.04
+    # Manual branch runs build the artifacts without creating a release.
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-24.04
     needs: [build-mac, build-mac-arm, build-linux, build-windows]
 
     steps:
@@ -78,7 +79,7 @@ jobs:
 
   build-linux:
 
-    runs-on: ubuntu-20.04
+    runs-on: ubuntu-24.04
 
     steps:
     - name: Cache apt-get packages
@@ -98,33 +99,24 @@ jobs:
       with:
         plugins: qt appimage
 
-    - name: Set up GCC
-      uses: egor-tensin/setup-gcc@v1
-      with:
-        version: 9
-        platform: x64
-
     - uses: actions/checkout@v4
       with:
             submodules: 'recursive'
 
     - name: Install dependencies
-      run: sudo apt install libharfbuzz-dev libxrandr-dev libxi-dev libglu1-mesa-dev fuse libxcb-cursor0 libspeechd2
+      run: sudo apt install libharfbuzz-dev libxrandr-dev libxi-dev libglu1-mesa-dev libfuse2t64 libxcb-cursor0 libspeechd2
       
     - name: Install Qt
       uses: jurplel/install-qt-action@v4
       with:
-        version: '6.7.2'
-        modules: 'all'
+        version: '6.12.1'
+        modules: 'qtmultimedia qtspeech'
         cache: true
 
     - name: Build
       working-directory: ${{env.GITHUB_WORKSPACE}}
 
       run: MAKE_PARALLEL=$(nproc) ./linuxdeploy_build_and_release.sh
-      env:
-        CC:   gcc-9
-        CXX:  g++-9
     - name: upload linux artifact
       uses: actions/upload-artifact@v4
       with:
@@ -147,8 +139,9 @@ jobs:
     - name: Install Qt
       uses: jurplel/install-qt-action@v4
       with:
-        version: '6.7.2'
-        modules: 'all'
+        version: '6.12.1'
+        arch: win64_msvc2022_64
+        modules: 'qtmultimedia qtspeech'
         cache: true
 
     - name: Add MSBuild to PATH
@@ -170,7 +163,7 @@ jobs:
         
   build-mac:
 
-    runs-on: macos-13
+    runs-on: macos-15-intel
 
     steps:
 
@@ -196,8 +189,8 @@ jobs:
     - name: Install Qt
       uses: jurplel/install-qt-action@v4
       with:
-        version: '6.7.2'
-        modules: 'all'
+        version: '6.12.1'
+        modules: 'qtmultimedia qtspeech'
         cache: true
 
     - name: Build
@@ -214,7 +207,7 @@ jobs:
 
   build-mac-arm:
 
-    runs-on: macos-14
+    runs-on: macos-15
 
     steps:
 
@@ -240,8 +233,8 @@ jobs:
     - name: Install Qt
       uses: jurplel/install-qt-action@v4
       with:
-        version: '6.7.2'
-        modules: 'all'
+        version: '6.12.1'
+        modules: 'qtmultimedia qtspeech'
         cache: true
 
     - name: Build
