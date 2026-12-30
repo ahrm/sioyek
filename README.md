@@ -6,7 +6,7 @@ Sioyek is a PDF viewer with a focus on textbooks and research papers.
 
 ## Q: There are build errors with Qt 5.*.
 
-A: If you are building the development branch you need to use Qt 6.7 or 6.8.
+A: Use Qt 6.7 or later for the development branch.
 
 ## Q: On MacOS I get "sioyek is damaged and cannot be opened. It is recommended to eject the image.".
 
@@ -137,7 +137,7 @@ QMAKE=qmake6 ./build_linux.sh
 ``` 
 
 #### Generic distribution
-1. Install Qt 6 (6.7 or 6.8+) and make sure `qmake6` (or a Qt 6 `qmake`) is in `PATH`.
+1. Install Qt 6 (6.7 or later) and make sure `qmake6` (or a Qt 6 `qmake`) is in `PATH`.
 
     Run `qmake6 --version` (or `qmake --version`) to verify it uses Qt 6.x.
 2. Install `libharfbuzz`:
@@ -152,8 +152,8 @@ QMAKE=qmake6 ./build_linux.sh
 ```
 
 ### Windows
-1. Install Visual Studio (tested on 2019/2022, other recent versions should work too)
-2. Install Qt 6 (6.7 or 6.8+) and make sure `qmake` is in `PATH`.
+1. Install Visual Studio 2022+ with the x64 C++ toolchain.
+2. Install Qt 6 (6.7 or later) and make sure `qmake` is in `PATH`.
 3. Clone the repository and build using 64 bit Visual Studio Developer Command Prompt:
 ```
 git clone --recursive --branch development https://github.com/ahrm/sioyek
@@ -168,12 +168,12 @@ build_windows.bat
 ```
 pip install aqtinstall
 cd /path/to/qt
-aqt install-qt mac desktop 6.8.2 clang_64 -m all
-export Qt6_DIR=/path/to/qt/6.8.2/macos/
-export QT_PLUGIN_PATH=/path/to/qt/6.8.2/macos/plugins
-export PKG_CONFIG_PATH=/path/to/qt/6.8.2/macos/lib/pkgconfig
-export QML2_IMPORT_PATH=/path/to/qt/6.8.2/macos/qml
-export PATH="/path/to/qt/6.8.2/macos/bin:$PATH"
+aqt install-qt mac desktop 6.12.1 clang_64 -m qtmultimedia qtspeech
+export Qt6_DIR=/path/to/qt/6.12.1/macos/
+export QT_PLUGIN_PATH=/path/to/qt/6.12.1/macos/plugins
+export PKG_CONFIG_PATH=/path/to/qt/6.12.1/macos/lib/pkgconfig
+export QML2_IMPORT_PATH=/path/to/qt/6.12.1/macos/qml
+export PATH="/path/to/qt/6.12.1/macos/bin:$PATH"
 ```
 4. Clone the repository, build and install:
 ```

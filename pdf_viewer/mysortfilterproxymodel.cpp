@@ -1,7 +1,7 @@
 #include "mysortfilterproxymodel.h"
 #include <string>
 
-#include "rapidfuzz_amalgamated.hpp"
+#include <rapidfuzz/fuzz.hpp>
 
 bool MySortFilterProxyModel::filter_accepts_row_column(int row, int col, const QModelIndex& source_parent) const {
     if (filterString.size() == 0 || filterString == "<NULL>") return true;

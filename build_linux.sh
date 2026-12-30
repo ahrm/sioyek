@@ -3,7 +3,8 @@ set -e
 
 # Compile mupdf
 cd mupdf
-make USE_SYSTEM_HARFBUZZ=yes -j$(nproc)
+make USE_SYSTEM_HARFBUZZ=yes -j$(nproc) \
+    USE_SYSTEM_ZLIB=yes SYS_ZLIB_CFLAGS=-I../zlib ZLIB_CFLAGS=-I../zlib libs libmupdf-threads
 cd ..
 
 # set QMAKE if not already defined

@@ -11,7 +11,8 @@ if [[ ! -f linuxdeployqt-continuous-x86_64.AppImage ]]; then
 fi
 
 cd mupdf
-make USE_SYSTEM_HARFBUZZ=yes -j$MAKE_PARALLEL
+make USE_SYSTEM_HARFBUZZ=yes -j$MAKE_PARALLEL \
+    USE_SYSTEM_ZLIB=yes SYS_ZLIB_CFLAGS=-I../zlib ZLIB_CFLAGS=-I../zlib libs libmupdf-threads
 cd ..
 
 if [ -z ${QMAKE+x} ]; then
