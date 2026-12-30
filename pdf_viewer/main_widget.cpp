@@ -6532,22 +6532,22 @@ MainWidget* MainWidget::handle_new_window() {
 
 std::optional<PdfLink> MainWidget::get_selected_link(const std::wstring& text) {
     std::vector<PdfLink> visible_page_links;
-    if (ALPHABETIC_LINK_TAGS || is_string_numeric(text)) {
+    int link_index = 0;
 
-        int link_index = 0;
+    if (ALPHABETIC_LINK_TAGS) {
+        link_index = get_index_from_tag(utf8_encode(text), true);
+    }
+    else {
+        bool ok = false;
+        link_index = QString::fromStdWString(text).toInt(&ok);
+        if (!ok || link_index < 0) {
+            return {};
+        }
+    }
 
-        if (ALPHABETIC_LINK_TAGS) {
-            link_index = get_index_from_tag(utf8_encode(text), true);
-        }
-        else {
-            link_index = std::stoi(text);
-        }
-
-        main_document_view->get_visible_links(visible_page_links);
-        if ((link_index >= 0) && (link_index < static_cast<int>(visible_page_links.size()))) {
-            return visible_page_links[link_index];
-        }
-        return {};
+    main_document_view->get_visible_links(visible_page_links);
+    if ((link_index >= 0) && (link_index < static_cast<int>(visible_page_links.size()))) {
+        return visible_page_links[link_index];
     }
     return {};
 }
