@@ -699,7 +699,7 @@ private:
         case EnableRectangle: return rect_serializer;
         case Range: return fvec2_serializer;
         case Macro: return string_serializer;
-        default: assert(false);
+        default: assert(false); return nullptr;
         }
     }
 
@@ -719,7 +719,7 @@ private:
         case EnableRectangle: return rect_deserializer;
         case Range: return fvec2_deserializer;
         case Macro: return string_deserializer;
-        default: assert(false);
+        default: assert(false); return nullptr;
         }
 
     }
@@ -740,7 +740,7 @@ private:
         case EnableRectangle: return nullptr;
         case Range: return nullptr;
         case Macro: return nullptr;
-        default: assert(false);
+        default: assert(false); return nullptr;
         }
 
     }
@@ -1576,6 +1576,9 @@ std::wstring Config::get_type_string() const{
     if (config_type == ConfigType::FVec2) return L"fvec2";
     if (config_type == ConfigType::EnableRectangle) return L"enablerectangle";
     if (config_type == ConfigType::Range) return L"range";
+    // Defensive: an out-of-range enum value would otherwise fall off the end
+    // of a non-void function (undefined behaviour, -Wreturn-type).
+    return L"";
 }
 
 QRect UIRect::to_window(int window_width, int window_height) {
