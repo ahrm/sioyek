@@ -378,6 +378,7 @@ sioyek_autogen/*
 sioyek.app/*
 qrc_resources.cpp
 *.cmake
+!cmake/FindMuPDF.cmake
 bak/*
 CMakeFiles/*
 CMakeCache.txt

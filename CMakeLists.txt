@@ -2,6 +2,14 @@ cmake_minimum_required(VERSION 3.16)
 project(sioyek VERSION 2.0.0 LANGUAGES C CXX)
 
 include(GNUInstallDirs)
+list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
+
+option(SIOYEK_USE_SYSTEM_SQLITE "Use installed SQLite" OFF)
+option(SIOYEK_USE_SYSTEM_MUPDF "Use installed MuPDF" OFF)
+option(SIOYEK_USE_SYSTEM_ZLIB "Use installed zlib" OFF)
+option(SIOYEK_USE_SYSTEM_SYNCTEX "Use installed SyncTeX" OFF)
+option(SIOYEK_USE_SYSTEM_RAPIDFUZZ "Use installed RapidFuzz C++" OFF)
+option(SIOYEK_USE_SYSTEM_UTFCPP "Use installed UTF8-CPP" OFF)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -52,7 +60,6 @@ qt_add_executable(sioyek WIN32 MACOSX_BUNDLE
     pdf_viewer/path.cpp pdf_viewer/path.h
     pdf_viewer/pdf_renderer.cpp pdf_viewer/pdf_renderer.h
     pdf_viewer/pdf_view_opengl_widget.cpp pdf_viewer/pdf_view_opengl_widget.h
-    pdf_viewer/rapidfuzz_amalgamated.hpp
     pdf_viewer/touchui/TouchAudioButtons.cpp pdf_viewer/touchui/TouchAudioButtons.h
     pdf_viewer/touchui/TouchCheckbox.cpp pdf_viewer/touchui/TouchCheckbox.h
     pdf_viewer/touchui/TouchConfigMenu.cpp pdf_viewer/touchui/TouchConfigMenu.h
@@ -73,10 +80,6 @@ qt_add_executable(sioyek WIN32 MACOSX_BUNDLE
     pdf_viewer/touchui/TouchSlider.cpp pdf_viewer/touchui/TouchSlider.h
     pdf_viewer/touchui/TouchTextEdit.cpp pdf_viewer/touchui/TouchTextEdit.h
     pdf_viewer/ui.cpp pdf_viewer/ui.h
-    pdf_viewer/utf8.h
-    pdf_viewer/utf8/checked.h
-    pdf_viewer/utf8/core.h
-    pdf_viewer/utf8/unchecked.h
     pdf_viewer/utils.cpp pdf_viewer/utils.h
 )
 
@@ -109,11 +112,7 @@ endif()
 
 target_compile_options(sioyek PRIVATE -Wno-inconsistent-missing-override)
 
-target_include_directories(sioyek PRIVATE 
-    pdf_viewer 
-    mupdf/include
-    ${SQLite3_INCLUDE_DIRS}
-)
+target_include_directories(sioyek PRIVATE pdf_viewer)
 
 target_compile_definitions(sioyek PRIVATE
     QT_OPENGLEXTENSIONS_LIB
@@ -132,14 +131,17 @@ target_link_libraries(sioyek PRIVATE
     Qt::Widgets
 )
 
-if(NOT ANDROID)
-  target_sources(sioyek PUBLIC
-        pdf_viewer/synctex/synctex_parser.c pdf_viewer/synctex/synctex_parser.h
-        pdf_viewer/synctex/synctex_parser_utils.c pdf_viewer/synctex/synctex_parser_utils.h
-  )
+if(ANDROID)
+  target_compile_definitions(sioyek PRIVATE SIOYEK_ANDROID)
+elseif(SIOYEK_USE_SYSTEM_SYNCTEX)
+  find_package(PkgConfig REQUIRED)
+  pkg_check_modules(SYNCTEX REQUIRED IMPORTED_TARGET synctex)
+  target_link_libraries(sioyek PRIVATE PkgConfig::SYNCTEX)
 else()
-  target_compile_definitions(sioyek PRIVATE
-        SIOYEK_ANDROID
+  target_include_directories(sioyek PRIVATE pdf_viewer/synctex)
+  target_sources(sioyek PRIVATE
+    pdf_viewer/synctex/synctex_parser.c pdf_viewer/synctex/synctex_parser.h
+    pdf_viewer/synctex/synctex_parser_utils.c pdf_viewer/synctex/synctex_parser_utils.h
   )
 endif()
 
@@ -161,18 +163,67 @@ if(UNIX AND NOT APPLE)
   )
 endif()
 
-find_package(ZLIB REQUIRED)
-find_package(HarfBuzz REQUIRED)
-find_package(SQLite3 REQUIRED)
-
-# Distributions ship HarfBuzz as a CMake config package that only exposes an
-# imported target; older Find modules only defined HARFBUZZ_LIBRARIES.
-if(TARGET harfbuzz::harfbuzz)
-  set(SIOYEK_HARFBUZZ_LIBS harfbuzz::harfbuzz)
-elseif(TARGET HarfBuzz::HarfBuzz)
-  set(SIOYEK_HARFBUZZ_LIBS HarfBuzz::HarfBuzz)
+if(SIOYEK_USE_SYSTEM_SQLITE)
+  find_package(SQLite3 REQUIRED)
+  target_link_libraries(sioyek PRIVATE SQLite::SQLite3)
 else()
-  set(SIOYEK_HARFBUZZ_LIBS ${HARFBUZZ_LIBRARIES})
+  target_include_directories(sioyek PRIVATE third_party/sqlite)
+  target_sources(sioyek PRIVATE third_party/sqlite/sqlite3.c)
+endif()
+
+if(SIOYEK_USE_SYSTEM_RAPIDFUZZ)
+  find_package(rapidfuzz CONFIG REQUIRED)
+  target_link_libraries(sioyek PRIVATE rapidfuzz::rapidfuzz)
+else()
+  target_include_directories(sioyek PRIVATE third_party/rapidfuzz/include)
+endif()
+
+if(SIOYEK_USE_SYSTEM_UTFCPP)
+  find_package(utf8cpp CONFIG REQUIRED)
+  target_link_libraries(sioyek PRIVATE utf8cpp::utf8cpp)
+else()
+  target_include_directories(sioyek PRIVATE third_party/utfcpp)
+endif()
+
+if(SIOYEK_USE_SYSTEM_MUPDF)
+  find_package(MuPDF REQUIRED)
+  target_link_libraries(sioyek PRIVATE MuPDF::MuPDF)
+else()
+  target_include_directories(sioyek PRIVATE mupdf/include)
+  if(WIN32)
+    set(mupdf_dir "${CMAKE_CURRENT_SOURCE_DIR}/mupdf/platform/win32/x64")
+    target_link_libraries(sioyek PRIVATE
+      debug "${mupdf_dir}/Debug/libmupdf.lib"
+      optimized "${mupdf_dir}/Release/libmupdf.lib")
+  else()
+    set(mupdf_dir "${CMAKE_CURRENT_SOURCE_DIR}/mupdf/build/release")
+    target_link_libraries(sioyek PRIVATE
+      "${mupdf_dir}/libmupdf.a"
+      "${mupdf_dir}/libmupdf-third.a"
+      "${mupdf_dir}/libmupdf-threads.a")
+    if(NOT APPLE)
+      # Our Linux MuPDF build uses USE_SYSTEM_HARFBUZZ=yes.
+      find_package(HarfBuzz REQUIRED)
+      if(TARGET harfbuzz::harfbuzz)
+        target_link_libraries(sioyek PRIVATE harfbuzz::harfbuzz)
+      elseif(TARGET HarfBuzz::HarfBuzz)
+        target_link_libraries(sioyek PRIVATE HarfBuzz::HarfBuzz)
+      else()
+        target_link_libraries(sioyek PRIVATE ${HARFBUZZ_LIBRARIES})
+      endif()
+    endif()
+  endif()
+endif()
+
+if(SIOYEK_USE_SYSTEM_ZLIB)
+  find_package(ZLIB REQUIRED)
+  target_link_libraries(sioyek PRIVATE ZLIB::ZLIB)
+else()
+  set(ZLIB_BUILD_TESTING OFF)
+  set(ZLIB_BUILD_SHARED OFF)
+  set(ZLIB_INSTALL OFF)
+  add_subdirectory(zlib EXCLUDE_FROM_ALL)
+  target_link_libraries(sioyek PRIVATE ZLIB::ZLIBSTATIC)
 endif()
 
 if((QT_VERSION_MAJOR GREATER 5))
@@ -190,43 +241,11 @@ add_library(fzf STATIC
     fzf/fzf.h
 )
 
-target_link_libraries(sioyek PRIVATE
-    ${CMAKE_DL_LIBS}
-    mupdf
-    ${SIOYEK_HARFBUZZ_LIBS}
-    ZLIB::ZLIB
-    fzf
-    SQLite::SQLite3
-)
+target_link_libraries(sioyek PRIVATE ${CMAKE_DL_LIBS} fzf)
 
 if(APPLE)
-  # target_link_libraries(sioyek PRIVATE
-  #       "-framework AppKit"
-  #       mupdf-third
-  #       mupdf-threads
-  # )
-  target_link_libraries(sioyek PRIVATE
-      "-framework AppKit"
-      -ldl
-      -L${CMAKE_CURRENT_SOURCE_DIR}/mupdf/build/release
-      -lmupdf
-      -lmupdf-third
-      -lmupdf-threads
-      -lz
-  )
+  target_link_libraries(sioyek PRIVATE "-framework AppKit")
 else()
-  if(UNIX)
-    # The CMake build links the vendored mupdf produced by build_linux.sh.
-    # libmupdf.a is outside the default linker paths and depends on both the
-    # third-party and the threading archives.
-    target_link_directories(sioyek PRIVATE
-        ${CMAKE_CURRENT_SOURCE_DIR}/mupdf/build/release
-    )
-    target_link_libraries(sioyek PRIVATE
-        mupdf-third
-        mupdf-threads
-    )
-  endif()
   string(REPLACE "-mno-direct-extern-access" "" CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS}")
 endif()
 
