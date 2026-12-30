@@ -1252,7 +1252,12 @@ void open_file_url(const std::wstring& url_string, bool show_fail_message) {
 }
 
 void open_web_url(const QString& url_string) {
-    QDesktopServices::openUrl(QUrl(url_string));
+    QUrl url(url_string.trimmed());
+    QString scheme = url.scheme();
+    if (!url.isValid() || url.host().isEmpty() || (scheme != "http" && scheme != "https")) {
+        return;
+    }
+    QDesktopServices::openUrl(url);
 }
 
 void open_web_url(const std::wstring& url_string) {
