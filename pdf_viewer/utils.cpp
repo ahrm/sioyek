@@ -25,7 +25,6 @@
 #include <qstringlist.h>
 #include <qcommandlineparser.h>
 #include <qdir.h>
-#include <qurl.h>
 #include <qnetworkaccessmanager.h>
 #include <qnetworkrequest.h>
 #include <qnetworkreply.h>

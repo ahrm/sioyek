@@ -11,8 +11,6 @@
 #include <iostream>
 #include <functional>
 #include <thread>
-#include <unordered_map>
-#include <map>
 
 #include <qobject.h>
 #include <qtimer.h>

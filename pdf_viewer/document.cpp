@@ -13,7 +13,6 @@
 #include "path.h"
 #include <qjsonarray.h>
 #include <qjsonobject.h>
-#include <qjsondocument.h>
 #include <qdir.h>
 #include <qstandardpaths.h>
 #include <set>
