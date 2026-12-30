@@ -9833,8 +9833,7 @@ void MainWidget::export_python_api() {
     }
     output.close();
 
-    std::string command = "python -m pip install " + std::string(sioyek_python_path);
-    std::system(command.c_str());
+    QProcess::execute("python", { "-m", "pip", "install", QString::fromLocal8Bit(sioyek_python_path) });
 }
 
 bool MainWidget::execute_macro_from_origin(std::wstring macro_command_string, QLocalSocket* origin) {
