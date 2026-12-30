@@ -8,7 +8,7 @@ Sioyek is a PDF viewer with a focus on textbooks and research papers.
 
 A: Use Qt 6.7 or later for the development branch.
 
-## Q: On MacOS I get "sioyek is damaged and cannot be opened. It is recommended to eject the image.".
+## Q: On macOS I get "sioyek is damaged and cannot be opened. It is recommended to eject the image.".
 
 A: This is related to macOS quarantine. See https://github.com/ahrm/sioyek/discussions/1156#discussioncomment-10822738 .
 
@@ -25,7 +25,7 @@ A: This is related to macOS quarantine. See https://github.com/ahrm/sioyek/discu
 ### Official packages
 There are installers for Windows, macOS and Linux. See [Releases page](https://github.com/ahrm/sioyek/releases).
 
-### Homebew Cask
+### Homebrew Cask
 There is a homebrew cask available here: https://formulae.brew.sh/cask/sioyek. Install by running:
 ```
 brew install --cask sioyek
@@ -35,7 +35,7 @@ If you prefer to install sioyek with a package manager, you can look at this lis
 
 Distro | Link | Maintainer
 ------- | ----- | -------------
-Flathub | [sioyek](https://flathub.org/apps/details/com.github.ahrm.sioyek) | [@nbenitez](https://flathub.org/apps/details/com.github.ahrm.sioyek)
+Flathub | [sioyek](https://flathub.org/apps/details/com.github.ahrm.sioyek) | [@nbenitez](https://github.com/nbenitez)
 Alpine | [sioyek](https://pkgs.alpinelinux.org/packages?name=sioyek) | [@jirutka](https://github.com/jirutka)
 Arch | [AUR sioyek](https://aur.archlinux.org/packages/sioyek) | [@goggle](https://github.com/goggle)
 Arch | [AUR Sioyek-git](https://aur.archlinux.org/packages/sioyek-git/) | [@randomn4me](https://github.com/randomn4me)
@@ -180,7 +180,6 @@ export PATH="/path/to/qt/6.12.1/macos/bin:$PATH"
 git clone --recursive --branch development https://github.com/ahrm/sioyek
 cd sioyek
 chmod +x build_mac.sh
-setopt PIPE_FAIL PRINT_EXIT_VALUE ERR_RETURN SOURCE_TRACE XTRACE
 MAKE_PARALLEL=8 ./build_mac.sh
 
 mv build/sioyek.app /Applications/
