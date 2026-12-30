@@ -106,7 +106,7 @@ jobs:
     - name: Install dependencies
       run: |
         sudo apt-get update
-        sudo apt-get install -y libharfbuzz-dev libxrandr-dev libxi-dev libglu1-mesa-dev libfuse2t64 libxcb-cursor0 libspeechd2
+        sudo apt-get install -y libharfbuzz-dev libxrandr-dev libxi-dev libglu1-mesa-dev libfuse2t64 libxcb-cursor0 libspeechd2 libva2 libva-drm2 libva-x11-2
       
     - name: Install Qt
       uses: jurplel/install-qt-action@v4
@@ -175,21 +175,6 @@ jobs:
       with:
             submodules: 'recursive'
 
-    - name: Cache Homebrew packages
-      uses: actions/cache@v4
-      env:
-        cache-name: homebrew
-      with:
-        path: ~/Library/Caches/Homebrew
-        key: ${{ runner.os }}-intel-build-${{ env.cache-name }}-${{ github.sha }}
-        restore-keys: |
-          ${{ runner.os }}-intel-build-${{ env.cache-name }}-
-          ${{ runner.os }}-intel-build-
-          ${{ runner.os }}-intel-
-
-    - name: Install dependencies
-      run:  brew install freeglut mesa harfbuzz 
-      
     - name: Install Qt
       uses: jurplel/install-qt-action@v4
       with:
@@ -219,21 +204,6 @@ jobs:
       with:
             submodules: 'recursive'
 
-    - name: Cache Homebrew packages
-      uses: actions/cache@v4
-      env:
-        cache-name: homebrew
-      with:
-        path: ~/Library/Caches/Homebrew
-        key: ${{ runner.os }}-arm-build-${{ env.cache-name }}-${{ github.sha }}
-        restore-keys: |
-          ${{ runner.os }}-arm-build-${{ env.cache-name }}-
-          ${{ runner.os }}-arm-build-
-          ${{ runner.os }}-arm-
-
-    - name: Install dependencies
-      run:  brew install freeglut mesa harfbuzz 
-      
     - name: Install Qt
       uses: jurplel/install-qt-action@v4
       with:
