@@ -3,7 +3,7 @@
 #include <thread>
 #include <cmath>
 #include "coordinates.h"
-#include "utf8.h"
+#include <utf8.h>
 #include <qfileinfo.h>
 #include <qdatetime.h>
 #include <map>
@@ -19,10 +19,9 @@
 
 #include <mupdf/pdf.h>
 
-#include "sqlite3.h"
+#include <sqlite3.h>
 #include "checksum.h"
 #include "database.h"
-#include "utf8/checked.h"
 #include "utils.h"
 
 extern bool SHOULD_RENDER_PDF_ANNOTATIONS;

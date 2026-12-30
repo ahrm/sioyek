@@ -58,7 +58,7 @@
 #include "touchui/TouchGenericButtons.h"
 
 #include "mysortfilterproxymodel.h"
-#include "rapidfuzz_amalgamated.hpp"
+#include <rapidfuzz/fuzz.hpp>
 
 #define FTS_FUZZY_MATCH_IMPLEMENTATION
 #include "fts_fuzzy_match.h"

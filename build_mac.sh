@@ -1,18 +1,11 @@
 #!/usr/bin/env bash
 set -e
-# prerequisite: brew install qt@5 freeglut mesa harfbuzz
-
-#sys_glut_clfags=`pkg-config --cflags glut gl`
-#sys_glut_libs=`pkg-config --libs glut gl`
-#sys_harfbuzz_clfags=`pkg-config --cflags harfbuzz`
-#sys_harfbuzz_libs=`pkg-config --libs harfbuzz`
-
 if [ -z ${MAKE_PARALLEL+x} ]; then export MAKE_PARALLEL=1; else echo "MAKE_PARALLEL defined"; fi
 echo "MAKE_PARALLEL set to $MAKE_PARALLEL"
 
 cd mupdf
-#make USE_SYSTEM_HARFBUZZ=yes USE_SYSTEM_GLUT=yes SYS_GLUT_CFLAGS="${sys_glut_clfags}" SYS_GLUT_LIBS="${sys_glut_libs}" SYS_HARFBUZZ_CFLAGS="${sys_harfbuzz_clfags}" SYS_HARFBUZZ_LIBS="${sys_harfbuzz_libs}" -j 4
-make HAVE_GLUT=no -j$MAKE_PARALLEL
+make HAVE_GLUT=no -j$MAKE_PARALLEL \
+    USE_SYSTEM_ZLIB=yes SYS_ZLIB_CFLAGS=-I../zlib ZLIB_CFLAGS=-I../zlib libs libmupdf-threads
 cd ..
 
 sed -Ei '' "s/QMAKE_MACOSX_DEPLOYMENT_TARGET.=.[0-9]+/QMAKE_MACOSX_DEPLOYMENT_TARGET = $(sw_vers -productVersion | cut -d. -f1)/" pdf_viewer_build_config.pro
