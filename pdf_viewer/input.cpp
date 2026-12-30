@@ -980,14 +980,17 @@ void Command::handle_generic_requirement() {
 
 }
 
-AbsoluteRect get_rect_from_string(std::wstring str, DocumentView* dv) {
+std::optional<AbsoluteRect> get_rect_from_string(std::wstring str, DocumentView* dv) {
     bool is_window = false;
-    if (str.size() > 0 && str[0] == 'W') {
+    if (str.size() >= 2 && str[0] == 'W' && str[1] == ' ') {
         is_window = true;
         str = str.substr(2);
     }
 
-    QStringList parts = QString::fromStdWString(str).split(' ');
+    QStringList parts = QString::fromStdWString(str).split(' ', Qt::SkipEmptyParts);
+    if (parts.size() < 4) {
+        return {};
+    }
 
     if (!is_window) {
         AbsoluteRect result;
@@ -1011,8 +1014,11 @@ AbsoluteRect get_rect_from_string(std::wstring str, DocumentView* dv) {
 
 }
 
-AbsoluteDocumentPos get_point_from_string(std::wstring str) {
-    QStringList parts = QString::fromStdWString(str).split(' ');
+std::optional<AbsoluteDocumentPos> get_point_from_string(std::wstring str) {
+    QStringList parts = QString::fromStdWString(str).split(' ', Qt::SkipEmptyParts);
+    if (parts.size() < 2) {
+        return {};
+    }
 
     AbsoluteDocumentPos result;
     result.x = parts[0].toFloat();
@@ -1034,10 +1040,14 @@ void Command::set_next_requirement_with_string(std::wstring str) {
             set_file_requirement(str);
         }
         else if (req.type == RequirementType::Rect) {
-            set_rect_requirement(get_rect_from_string(str, widget->main_document_view));
+            if (auto rect = get_rect_from_string(str, widget->main_document_view)) {
+                set_rect_requirement(*rect);
+            }
         }
         else if (req.type == RequirementType::Point) {
-            set_point_requirement(get_point_from_string(str));
+            if (auto point = get_point_from_string(str)) {
+                set_point_requirement(*point);
+            }
         }
         else if (req.type == RequirementType::Generic) {
             set_generic_requirement(QString::fromStdWString(str));
