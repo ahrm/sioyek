@@ -391,8 +391,6 @@ void PdfRenderer::run_search(int thread_index)
             while (num_handled_pages < num_pages && (!pending_search_request.has_value()) && (!(*should_quit_pointer))) {
                 num_handled_pages++;
 
-                fz_page* page = fz_load_page(mupdf_context, doc, i);
-
                 fz_stext_page* stext_page = fz_new_stext_page_from_page_number(mupdf_context, doc, i, nullptr);
 
                 std::vector<fz_stext_char*> flat_chars;
