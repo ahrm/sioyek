@@ -202,10 +202,12 @@ win32{
     RC_ICONS = pdf_viewer\icon2.ico
 
     !system_mupdf {
+        MUPDF_PLATFORM = x64
+        equals(QT_ARCH, arm64): MUPDF_PLATFORM = ARM64
         CONFIG(debug, debug|release) {
-            LIBS += -L$$PWD/mupdf/platform/win32/x64/Debug
+            LIBS += -L$$PWD/mupdf/platform/win32/$$MUPDF_PLATFORM/Debug
         } else {
-            LIBS += -L$$PWD/mupdf/platform/win32/x64/Release
+            LIBS += -L$$PWD/mupdf/platform/win32/$$MUPDF_PLATFORM/Release
         }
         LIBS += -llibmupdf
     }

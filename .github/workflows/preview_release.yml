@@ -25,7 +25,7 @@ jobs:
     - uses: actions/download-artifact@v4
       with:
         path: artifacts
-    - name: Publish the four preview packages
+    - name: Publish the preview packages
       env:
         GH_TOKEN: ${{ github.token }}
         TAG: ${{ inputs.tag }}
@@ -44,6 +44,9 @@ jobs:
           unzip -tq "$file"
           packages+=("$file")
         done
+        # Missing when the Arm64 build failed.
+        file=artifacts/windows-arm-uploads/sioyek-release-windows-arm.zip
+        if [[ -f "$file" ]]; then packages+=("$file"); fi
         gh release create "$TAG" "${packages[@]}" \
           --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
           --prerelease --latest=false --title "Release $GITHUB_SHA" \
@@ -104,7 +107,21 @@ jobs:
 
   build-windows:
 
-    runs-on: windows-latest
+    name: build-windows${{ matrix.suffix }}
+    strategy:
+      matrix:
+        include:
+        - os: windows-latest
+          arch: x64
+          qt-arch: win64_msvc2022_64
+        - os: windows-11-arm
+          arch: arm64
+          qt-arch: win64_msvc2022_arm64
+          suffix: -arm
+    runs-on: ${{ matrix.os }}
+    # A failed Arm64 build doesn't stop the release.
+    continue-on-error: ${{ matrix.arch == 'arm64' }}
+    timeout-minutes: ${{ matrix.arch == 'arm64' && 90 || 360 }}
 
     steps:
     - uses: actions/checkout@v4
@@ -115,7 +132,7 @@ jobs:
       uses: jurplel/install-qt-action@v4
       with:
         version: '6.12.1'
-        arch: win64_msvc2022_64
+        arch: ${{ matrix.qt-arch }}
         # aqt 3.3.0 predates the architecture-specific Windows repositories in Qt 6.11+.
         aqtsource: git+https://github.com/miurahr/aqtinstall.git@4c759852b1108cc801d8e24979136b895b5155d4
         modules: 'qtmultimedia qtspeech'
@@ -126,18 +143,21 @@ jobs:
 
     - name: Add msvc-dev-cmd
       uses: ilammy/msvc-dev-cmd@v1
+      with:
+        arch: ${{ matrix.arch }}
       
       
     - name: Build Sioyek
+      timeout-minutes: ${{ matrix.arch == 'arm64' && 60 || 360 }}
       working-directory: ${{env.GITHUB_WORKSPACE}}
       run: .\build_windows.bat non_portable
       
     - name: upload windows artifact
       uses: actions/upload-artifact@v4
       with:
-        name: windows-uploads
+        name: windows${{ matrix.suffix }}-uploads
         if-no-files-found: error
-        path: sioyek-release-windows.zip
+        path: sioyek-release-windows${{ matrix.suffix }}.zip
         
   build-mac:
 
