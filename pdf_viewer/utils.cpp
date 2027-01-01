@@ -922,7 +922,11 @@ int get_index_from_tag(std::string tag, bool reversed) {
         }
     }
     else {
-        res = std::stoi(tag);
+        bool ok = false;
+        res = QString::fromStdString(tag).toInt(&ok);
+        if (!ok || res < 0) {
+            return -1;
+        }
     }
     return res;
 }
